@@ -1,0 +1,47 @@
+/* TaskFlow 视觉 token：晨雾蓝为环境色，亮钴蓝负责行动，琥珀黄负责提醒 */
+$tf-mist-blue: #c9e2f6;
+$tf-cobalt-blue: #038dec;
+$tf-cobalt-deep: #006db8;
+$tf-amber: #f5a623;
+$tf-ink: #103b60;
+$tf-muted: #526e85;
+$tf-surface: #ffffff;
+$tf-page-bg: #f2f8fd;
+$tf-motion-fast: 180ms;
+$tf-motion-base: 240ms;
+
+$uni-color-primary: $tf-cobalt-blue;
+$uni-color-success: #18843e;
+$uni-color-warning: $tf-amber;
+$uni-color-error: #cf323c;
+
+$uni-text-color: $tf-ink;
+$uni-text-color-inverse: #ffffff;
+$uni-text-color-grey: #86909c;
+$uni-text-color-placeholder: #a4b5c3;
+$uni-text-color-disable: #a4b5c3;
+
+$uni-bg-color: $tf-surface;
+$uni-bg-color-grey: $tf-page-bg;
+$uni-bg-color-hover: #edf5fb;
+$uni-bg-color-mask: rgba(16, 59, 96, 0.4);
+
+$uni-border-color: rgba(201, 226, 246, 0.88);
+
+$uni-font-size-sm: 24rpx;
+$uni-font-size-base: 28rpx;
+$uni-font-size-lg: 32rpx;
+
+$uni-border-radius-sm: 10rpx;
+$uni-border-radius-base: 14rpx;
+$uni-border-radius-lg: 24rpx;
+$uni-border-radius-circle: 50%;
+
+$uni-spacing-row-sm: 10rpx;
+$uni-spacing-row-base: 20rpx;
+$uni-spacing-row-lg: 30rpx;
+$uni-spacing-col-sm: 8rpx;
+$uni-spacing-col-base: 16rpx;
+$uni-spacing-col-lg: 24rpx;
+
+$uni-opacity-disabled: 0.6;

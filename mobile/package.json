@@ -1,0 +1,34 @@
+{
+  "name": "taskflow-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TaskFlow 个人任务规划与复盘管理移动端（Uniapp Vue 3）",
+  "scripts": {
+    "test": "node --test scripts/*.test.mjs",
+    "test:batch6": "node --test scripts/batch6.test.mjs",
+    "test:review": "node --test scripts/review.test.mjs",
+    "test:batch4": "node --test scripts/batch4.test.mjs",
+    "test:schedule": "node --test scripts/schedule.test.mjs",
+    "dev:h5": "node scripts/uni-cli.cjs",
+    "build:h5": "node scripts/uni-cli.cjs build",
+    "dev:app": "node scripts/uni-cli.cjs -p app",
+    "build:app": "node scripts/uni-cli.cjs build -p app",
+    "test:batch7": "node --test scripts/batch7.test.mjs"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-5030920261208003",
+    "@dcloudio/uni-app-plus": "3.0.0-5030920261208003",
+    "@dcloudio/uni-components": "3.0.0-5030920261208003",
+    "@dcloudio/uni-h5": "3.0.0-5030920261208003",
+    "@dcloudio/uni-ui": "1.5.12",
+    "pinia": "2.1.7",
+    "vue": "3.4.21",
+    "vue-i18n": "9.1.9"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "3.4.31",
+    "@dcloudio/vite-plugin-uni": "3.0.0-5030920261208003",
+    "sass": "1.77.8",
+    "vite": "5.2.8"
+  }
+}

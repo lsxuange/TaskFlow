@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: taskflow-server
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/taskflow?connectionTimeZone=Asia/Shanghai
+    username: taskflow_dev
+    hikari:
+      connection-timeout: 5000
+      connection-init-sql: "SET time_zone = '+08:00'"
+  sql:
+    init:
+      mode: never
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+taskflow:
+  jwt:
+    secret: ${TASKFLOW_JWT_SECRET:TaskFlow-2026-Dev-Jwt-Secret-ChangeMe-32Bytes!}
+    expiration-seconds: ${TASKFLOW_JWT_EXPIRATION_SECONDS:604800}
+  cors:
+    allowed-origin-patterns: ${TASKFLOW_CORS_ALLOWED_ORIGIN_PATTERNS:*}
+
+server:
+  address: 127.0.0.1
+  port: 18080

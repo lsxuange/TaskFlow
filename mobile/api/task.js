@@ -1,0 +1,17 @@
+import request, { get, post, patch } from '../utils/request'
+
+export const listTasks = (params) => get('/tasks', params)
+export const getTaskBoard = (params) => get('/tasks/board', params)
+export const getTask = (id) => get(`/tasks/${id}`)
+export const createTask = (data) => post('/tasks', data)
+export const updateTask = (id, data) => patch(`/tasks/${id}`, data)
+export const updateTaskStatus = (id, status) => patch(`/tasks/${id}/status`, { status })
+export const updateTaskPriority = (id, priority) => patch(`/tasks/${id}/priority`, { priority })
+export const getTaskLogs = (id) => get(`/tasks/${id}/status-logs`)
+export const updateTaskPlanDate = (id, planDate) => patch(`/tasks/${id}/plan-date`, { planDate })
+export const getTaskReviews = (id) => get(`/tasks/${id}/reviews`, undefined, { showError: false })
+export const deleteTask = (id) => request({ url: `/tasks/${id}`, method: 'DELETE' })
+export const listCategories = () => get('/categories')
+export const createCategory = (data) => post('/categories', data)
+export const updateCategory = (id, data) => patch(`/categories/${id}`, data)
+export const deleteCategory = (id) => request({ url: `/categories/${id}`, method: 'DELETE' })

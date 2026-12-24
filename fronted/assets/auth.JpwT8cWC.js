@@ -1,0 +1,1 @@
+import{a6 as t}from"./index-CYo_rUrq.js";function r(r){return t("/auth/register",r,{auth:!1})}function u(r){return t("/auth/login",r,{auth:!1})}function a(){return t("/auth/logout")}export{a,u as l,r};
