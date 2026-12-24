@@ -46,6 +46,27 @@ page {
 
 view, text, input, textarea, button, image { box-sizing: border-box; }
 .uni-popup { z-index: 1000 !important; }
+
+/* 沿用日期选择器的今天标记，给居中的双位日期留出空间。 */
+.uni-date .uni-calendar-item__weeks-box .uni-calendar-item--today {
+  top: 1px;
+  left: calc(50% + 7px);
+  right: auto;
+  width: 13px;
+  height: 13px;
+  background: transparent;
+  color: #527898;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+.uni-date .uni-calendar-item--today::before { content: '今'; }
+.uni-date .uni-calendar-item__weeks-box .uni-calendar-item--checked + .uni-calendar-item--today {
+  background: #fff;
+}
+
 .tf-page { min-height: calc(100vh - var(--window-bottom, 0px)); }
 .tf-card {
   min-width: 0;
