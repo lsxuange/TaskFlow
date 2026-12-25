@@ -5,7 +5,7 @@
 ## 启动
 
 1. 在空的开发环境中，使用有建库权限的账号依次执行 [schema.sql](../sql/schema.sql) 和 [data.sql](../sql/data.sql)。已有库可直接使用。为开发账号授予 `taskflow.*` 上的 `SELECT`、`INSERT`、`UPDATE`、`DELETE` 权限。
-2. 从 `taskflow-server` 目录启动。数据库密码可由环境变量 `SPRING_DATASOURCE_PASSWORD` 注入，或写入本机 `config/application.properties` 的 `spring.datasource.password`。该文件已加入 `.gitignore`。其他连接信息可通过 `SPRING_DATASOURCE_URL` 和 `SPRING_DATASOURCE_USERNAME` 覆盖。
+2. 从 `backend` 目录启动。数据库密码可由环境变量 `SPRING_DATASOURCE_PASSWORD` 注入，或写入本机 `config/application.properties` 的 `spring.datasource.password`。该文件已加入 `.gitignore`。其他连接信息可通过 `SPRING_DATASOURCE_URL` 和 `SPRING_DATASOURCE_USERNAME` 覆盖。
 
    ```powershell
    mvn spring-boot:run

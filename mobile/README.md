@@ -5,7 +5,7 @@
 ## 目录说明
 
 ```text
-taskflow-app/
+mobile/
 ├─ pages.json               # 页面路由、easycom 与底部 TabBar
 ├─ manifest.json            # 应用配置（Vue 3 / H5 / App）
 ├─ App.vue                  # 全局样式、登录态启动跳转与 401 事件同步
@@ -28,7 +28,7 @@ taskflow-app/
 
 ## 启动 H5
 
-先启动 `taskflow-server`（默认 `127.0.0.1:18080`），再执行：
+先启动 `backend`（默认 `127.0.0.1:18080`），再执行：
 
 ```powershell
 npm install
@@ -49,7 +49,7 @@ npm run build:h5
 
 ## HBuilderX / App
 
-工程采用根目录式 Uniapp 结构，可直接用 HBuilderX 导入 `taskflow-app/` 并在 HBuilderX 中运行 H5 或 App（HBuilderX 内置编译器不依赖 npm 脚本）。若使用命令行构建 App，可执行 `npm run dev:app` 或 `npm run build:app`。
+工程采用根目录式 Uniapp 结构，可直接用 HBuilderX 导入 `mobile/` 并在 HBuilderX 中运行 H5 或 App（HBuilderX 内置编译器不依赖 npm 脚本）。若使用命令行构建 App，可执行 `npm run dev:app` 或 `npm run build:app`。
 
 App 真机联调时，将 `utils/request.js` 中的 `BASE_URL` 改为电脑局域网地址（如 `http://192.168.x.x:18080/api`），并确认手机与电脑在同一网络；批次 1 已完成 H5 浏览器联调；批次 2 已完成 H5 构建和后端真实数据库回归，App 真机与打包验证安排在阶段节点执行。
 

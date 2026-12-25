@@ -1,6 +1,6 @@
 # TaskFlow
 
-TaskFlow 是一个个人任务规划与复盘管理应用，使用 Uniapp（Vue 3）构建 H5 / App 前端，Spring Boot 提供 REST API，MySQL 存储业务数据。
+TaskFlow 是一个个人任务规划与复盘管理应用，包含 Uniapp（Vue 3）移动端（H5 / App）、独立的 Vue 3 PC Web 前端，以及 Spring Boot REST API 和 MySQL 数据库。
 
 ## 功能
 
@@ -16,31 +16,27 @@ TaskFlow 是一个个人任务规划与复盘管理应用，使用 Uniapp（Vue 
 
 | 模块 | 技术 |
 | --- | --- |
-| 前端 | Uniapp、Vue 3.4、Vite 5.2、Pinia、uni-ui、SCSS |
+| 移动端 | Uniapp、Vue 3.4、Vite 5.2、Pinia、uni-ui、SCSS |
+| PC 前端 | Vue 3.5、Vite 7、Vue Router、Pinia、Element Plus、Axios |
 | 后端 | Java 17、Spring Boot 3.5.6、Spring Security、MyBatis-Plus、JWT |
 | 数据库 | MySQL 8.0.16+ |
-| 工具 | npm、Maven 3.9+、WebStorm / IntelliJ IDEA、HBuilderX（App 可选） |
+| 工具 | npm、Maven 3.9+、WebStorm / IntelliJ IDEA、HBuilderX（App 可选）、Chrome（PC 前端交互测试） |
 
 ## 项目结构
 
 ```text
 TaskFlow/
-├─ taskflow-app/              # Uniapp 前端
-│  ├─ api/                   # API 请求封装
-│  ├─ components/            # 通用组件
-│  ├─ pages/                 # 业务页面
-│  ├─ store/                 # Pinia 状态管理
-│  └─ vite.config.js         # H5 开发服务配置
-├─ taskflow-server/           # Spring Boot 后端与集成测试
+├─ backend/                   # Spring Boot 后端与集成测试
+├─ mobile/                    # Uniapp 移动端（H5 / App）
+├─ frontend/                  # 独立 Vue 3 PC Web 前端
 ├─ sql/                       # 建表脚本与演示数据
-├─ docs/                      # 需求、设计、接口与验收记录
-├─ .screenshots/              # 联调截图
-└─ scripts/                   # 源码交付脚本
+├─ scripts/                   # 源码交付脚本
+└─ .screenshots/              # 联调截图
 ```
 
 ## 本地启动
 
-准备 JDK 17+、Maven 3.9+、MySQL 8.0.16+、Node.js 18+ 和 npm。已有验证记录使用 Node.js 22。
+准备 JDK 17+、Maven 3.9+、MySQL 8.0.16+、Node.js 和 npm。PC 前端要求 Node.js 20.19+ 或 22.12+，已有验证记录使用 Node.js 22。
 
 ### 1. 获取项目
 
@@ -67,7 +63,7 @@ cd TaskFlow
 从项目根目录打开 PowerShell：
 
 ```powershell
-cd taskflow-server
+cd backend
 Copy-Item config/application.example.properties config/application.properties
 ```
 
@@ -86,14 +82,14 @@ $env:SPRING_DATASOURCE_PASSWORD='YOUR_DATABASE_PASSWORD'
 mvn spring-boot:run
 ```
 
-后端默认地址为 `http://localhost:18080`，API 前缀为 `/api`。在 IntelliJ IDEA 中也可以运行 `TaskFlowApplication`，工作目录设为 `taskflow-server`，以便加载本地 `config/` 配置。
+后端默认地址为 `http://localhost:18080`，API 前缀为 `/api`。在 IntelliJ IDEA 中也可以运行 `TaskFlowApplication`，工作目录设为 `backend`，以便加载本地 `config/` 配置。
 
-### 4. 启动前端 H5
+### 4. 启动移动端 H5
 
 另开终端，从项目根目录执行：
 
 ```powershell
-cd taskflow-app
+cd mobile
 npm install
 npm run dev:h5
 ```
@@ -108,13 +104,25 @@ npm run dev:h5 -- --port 5175
 
 此时访问 [http://localhost:5175](http://localhost:5175)。配置启用了 `strictPort`，端口被占用时会直接报错，需要手动选择其他空闲端口。
 
-### 5. 在 WebStorm 中启动
+### 5. 启动 PC 前端
+
+另开终端，从项目根目录执行：
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+打开 [http://localhost:5173](http://localhost:5173)。PC 前端独立于 Uniapp，使用 Vue 3 + Element Plus；开发与预览服务把 `/api` 原样代理到 `http://localhost:18080`，因此需要先启动后端。移动端 H5 的 5174 端口可以同时使用。也可以在该目录执行 `npm run build` 后通过 `npm run preview` 预览生产构建。
+
+### 6. 在 WebStorm 中启动移动端 H5
 
 打开 **运行 → 编辑配置 → ＋ → npm**，配置如下：
 
 | 配置项 | 值 |
 | --- | --- |
-| package.json | 项目中的 `taskflow-app/package.json` |
+| package.json | 项目中的 `mobile/package.json` |
 | 命令（Command） | `run` |
 | 脚本（Scripts） | `dev:h5` |
 | 参数（Arguments） | `-- --port 5175` |
@@ -131,29 +139,40 @@ npm.cmd run dev:h5 -- --port 5175
 
 ## 前后端连接配置
 
-前端 API 地址默认为 `http://localhost:18080/api`。需要连接其他后端端口时，在启动前端的同一个终端设置：
+移动端 H5 的 API 地址默认为 `http://localhost:18080/api`。需要连接其他后端端口时，在启动前端的同一个终端设置：
 
 ```powershell
 $env:VITE_API_BASE_URL='http://localhost:18086/api'
 npm run dev:h5 -- --port 5175
 ```
 
+PC 前端开发时通过 `/api` 代理访问 `http://localhost:18080`；如需直连其他后端，在 `frontend/` 下创建 `.env.local`，写入例如 `VITE_API_BASE_URL=http://localhost:18086/api`，再重启 Vite 或重新构建。跨域直连时后端需允许相应来源。
+
 WebStorm 中可在运行配置的环境变量里设置 `VITE_API_BASE_URL`。该变量在开发启动或构建时读取，修改后需要重启前端服务。
 
-后端默认仅监听本机。App 真机需要使用电脑局域网 IP、显式配置 `SERVER_ADDRESS=0.0.0.0`，并确保设备与电脑网络可达。App 构建和模拟器连接方式见[打包与交付说明](docs/TaskFlow-打包与交付说明.md)。
+后端默认仅监听本机。App 真机需要使用电脑局域网 IP、显式配置 `SERVER_ADDRESS=0.0.0.0`，并确保设备与电脑网络可达。
 
 ## 构建与测试
 
-前端命令在 `taskflow-app` 目录执行：
+移动端命令在 `mobile` 目录执行：
 
 ```powershell
 npm test
 npm run build:h5
 ```
 
-H5 构建产物位于 `dist/build/h5/`。App 可通过 HBuilderX 导入 `taskflow-app/` 运行，也提供 `npm run dev:app` 和 `npm run build:app` 脚本；生成 App 资源后仍需按对应平台流程打包。
+H5 构建产物位于 `mobile/dist/build/h5/`。App 可通过 HBuilderX 导入 `mobile/` 运行，也提供 `npm run dev:app` 和 `npm run build:app` 脚本；生成 App 资源后仍需按对应平台流程打包。
 
-后端命令在 `taskflow-server` 目录执行：
+PC 前端命令在 `frontend` 目录执行：
+
+```powershell
+npm test
+npm run build
+```
+
+`npm test` 会先构建再使用 `playwright-core` 驱动本机 Chrome 执行交互测试，浏览器不在默认位置时可设置 `CHROME_PATH`。生产构建输出至 `frontend/dist/`。`npm run compare` 可选地将 PC 页面与 `mobile/dist/build/h5/` 基线截图对比，没有基线时跳过。
+
+后端命令在 `backend` 目录执行：
 
 ```powershell
 mvn test
@@ -161,7 +180,7 @@ mvn clean package
 java -jar target/taskflow-server-0.1.0-SNAPSHOT.jar
 ```
 
-后端集成测试依赖已初始化且连接配置正确的 MySQL 开发数据库。历史批次 8 验收记录包含后端 57/57、前端 47/47、H5 / App 资源构建及 Android 基座验证；详情见[验收记录](docs/TaskFlow-批次8验收记录.md)，这些是历史结果。
+后端集成测试依赖已初始化且连接配置正确的 MySQL 开发数据库。历史批次 8 验收记录包含后端 57/57、移动端 47/47、H5 / App 资源构建及 Android 基座验证；这些是历史结果。
 
 ## 配置与实现范围
 
@@ -170,15 +189,11 @@ java -jar target/taskflow-server-0.1.0-SNAPSHOT.jar
 - 除注册和登录外，后端接口需要 Bearer Token；管理员接口需要 `ADMIN` 角色。
 - 退出及修改密码由客户端清除登录态，当前未实现服务端 Token 黑名单。
 - 头像使用静态预设资源；小程序及签名 APK / IPA 不在当前已交付范围内。
+- 移动端与 PC 前端独立维护，共用同一套后端接口契约。
 
 ## 文档
 
-- [文档导读](docs/README.md)
-- [需求规格说明书](docs/TaskFlow-需求规格说明书.md)
-- [架构设计](docs/TaskFlow-架构设计文档.md)
-- [数据库设计](docs/TaskFlow-数据库设计草案.md)
-- [接口契约](docs/TaskFlow-接口契约文档.md)
-- [页面与交互设计](docs/TaskFlow-移动端页面与交互设计说明.md)
-- [开发日志与 AI 使用记录](docs/TaskFlow-开发日志与AI使用记录.md)
-- [后端说明](taskflow-server/README.md) · [前端说明](taskflow-app/README.md)
-- [打包与交付说明](docs/TaskFlow-打包与交付说明.md)
+- [后端说明](backend/README.md)
+- [移动端说明](mobile/README.md)
+- [PC 前端说明](frontend/README.md)
+- 需求、设计、接口与验收等详细文档保存在本地 `docs/` 目录，未纳入 Git 仓库。
