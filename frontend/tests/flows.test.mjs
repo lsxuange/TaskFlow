@@ -1,0 +1,207 @@
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { launch, serve, testPage, signIn, user, fixtures } from './browser.mjs'
+
+let browser, app
+before(async () => { app = await serve(); browser = await launch() })
+after(async () => { await browser?.close(); app?.close() })
+
+async function session(t, width = 1280, overrides = {}) {
+  const result = await testPage(browser, width, overrides)
+  const { page, errors } = result
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  return result
+}
+const ok = (route, data) => route.fulfill({ json: { code: 200, data } })
+const path = name => `${app.url}#/pages/${name}`
+const visible = (page, selector) => page.locator(selector).first().waitFor()
+const click = (page, text) => page.getByRole('button', { name: text, exact: true }).first().click()
+
+test('登录、注册表单、受保护链接、管理员服务端校验和退出清理', async t => {
+  const { page, calls } = await session(t, 1280, { '/users/me': route => ok(route, { ...user, role: 'USER' }) })
+  await page.goto(path('admin/users'))
+  await visible(page, '.auth-page')
+  assert.equal(calls.length, 0)
+  await click(page, '立即注册')
+  await page.locator('.submit-btn').click()
+  assert.equal(await page.locator('.field-error').count(), 3)
+  await click(page, '返回登录')
+  await page.getByLabel('账号', { exact: true }).fill(user.username)
+  const password = page.getByLabel('密码', { exact: true })
+  await password.fill('demo-pass')
+  await click(page, '显示密码')
+  assert.equal(await password.getAttribute('type'), 'text')
+  await password.press('Enter')
+  await visible(page, '.workbench .task-card')
+  assert.equal(calls[0].token, undefined)
+  assert.equal(calls[1].token, 'Bearer test-session')
+  await page.goto(path('admin/users'))
+  await visible(page, '.profile-page')
+  assert.equal(calls.some(x => x.path.startsWith('/admin/')), false)
+  await page.locator('.menu-row').filter({ hasText: '退出登录' }).click()
+  await click(page, '退出')
+  await visible(page, '.auth-page')
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('taskflow_'))), false)
+})
+
+test('401 清理会话，刷新和后退不可恢复已失效的页面', async t => {
+  const { page } = await session(t, 1280, {
+    '/tasks': route => route.fulfill({ status: 401, json: { code: 401, message: '登录已失效' } })
+  })
+  await signIn(page, app.url)
+  await click(page, '任务')
+  await visible(page, '.auth-page')
+  assert.equal(await page.evaluate(() => localStorage.getItem('taskflow_token')), null)
+  await page.goBack()
+  await page.reload()
+  await visible(page, '.auth-page')
+})
+
+test('任务搜索、看板、返回保留筛选、未保存确认、日期清除与 PATCH 内容', async t => {
+  const { page, calls } = await session(t)
+  await signIn(page, app.url)
+  await click(page, '任务')
+  await visible(page, '.task-list .task-title')
+  const search = page.getByLabel('搜索任务')
+  await search.fill('读书 & 讨论')
+  const pending = page.waitForRequest(r => r.url().includes('keyword='))
+  await search.press('Enter')
+  assert.equal(new URL((await pending).url()).searchParams.get('keyword'), '读书 & 讨论')
+  await click(page, '看板')
+  await visible(page, '.board .task-card')
+  await page.locator('.board .task-title').filter({ hasText: '整理本周' }).click()
+  await click(page, '编辑任务')
+  await click(page, '清除计划日期')
+  await click(page, '取消')
+  await visible(page, '.tf-confirm')
+  await page.locator('.tf-confirm .el-button').first().click()
+  await visible(page, '.save-button')
+  await click(page, '保存任务')
+  await visible(page, '.detail-page .task-title')
+  assert.deepEqual(calls.find(x => x.method === 'PATCH')?.body, { planDate: null })
+  await click(page, '返回')
+  await visible(page, '.board .task-card')
+  assert.equal(await search.inputValue(), '读书 & 讨论')
+})
+
+test('手机日程切换、面板选日、双层弹窗中改期、截止日限制与今字标记', async t => {
+  const { page, calls } = await session(t, 390)
+  await signIn(page, app.url)
+  await page.getByRole('link', { name: '日程' }).click()
+  await click(page, '月')
+  await visible(page, '.month-calendar')
+  await page.locator('.period-label').click()
+  const calendar = page.locator('.tf-calendar:visible')
+  await calendar.locator('td.available').getByText('26', { exact: true }).click()
+  await page.getByText('2026-12-26 的任务').waitFor()
+  await click(page, '未安排')
+  await click(page, '安排日期')
+  await page.locator('.plan-panel .tf-date').click()
+  assert.equal(await calendar.locator('td.today .el-date-table-cell').evaluate(el => getComputedStyle(el, '::after').content), '"今"')
+  assert.equal(await calendar.locator('td.disabled').getByText('29', { exact: true }).count(), 1)
+  await calendar.locator('td.available').getByText('27', { exact: true }).click()
+  await click(page, '确认安排')
+  await page.locator('.plan-panel').waitFor({ state: 'hidden' })
+  assert.deepEqual(calls.find(x => x.method === 'PATCH')?.body, { planDate: '2026-12-27' })
+  await click(page, '关闭')
+  await page.locator('.unscheduled-panel').waitFor({ state: 'hidden' })
+})
+
+test('移动端触底追加、下拉刷新、切换标签后移除旧滚动监听', async t => {
+  const { page, calls } = await session(t, 390, {
+    '/tasks': (route, { url }) => {
+      const page = Number(url.searchParams.get('page'))
+      const records = Array.from({ length: page === 1 ? 10 : 2 }, (_, i) => ({ ...fixtures['/tasks/1'], id: (page - 1) * 10 + i + 1 }))
+      return ok(route, { records, total: 12 })
+    }
+  })
+  await signIn(page, app.url)
+  await page.getByRole('link', { name: '任务' }).click()
+  await visible(page, '.task-list .task-card:nth-child(10)')
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await visible(page, '.task-list .task-card:nth-child(12)')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 145, y }] : [] })
+  await touch('touchStart', 310)
+  await touch('touchMove', 360)
+  await touch('touchMove', 425)
+  await visible(page, '.refresh-hint')
+  await touch('touchEnd')
+  await page.locator('.task-list .task-card:nth-child(12)').waitFor({ state: 'hidden' })
+  await page.getByRole('link', { name: '工作台' }).click()
+  await visible(page, '.workbench')
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.waitForFunction(() => window.scrollY > 0)
+  assert.deepEqual(calls.filter(x => x.path === '/tasks').map(x => x.url.searchParams.get('page')), ['1', '2', '1'])
+})
+
+test('新建事项复盘、关联任务、保存并回到复盘列表', async t => {
+  const { page, calls } = await session(t)
+  await signIn(page, app.url)
+  await click(page, '复盘')
+  await click(page, '新建复盘')
+  await page.locator('.action-sheet').getByText('事项复盘').click()
+  await page.getByPlaceholder('这次想复盘什么？').fill('阶段小结')
+  await page.getByText('不关联任务').click()
+  await page.locator('.task-option').first().click()
+  await click(page, '保存复盘')
+  await visible(page, '.reviews .entries')
+  const request = calls.find(x => x.path === '/reviews' && x.method === 'POST')
+  assert.equal(request.body.taskId, 1)
+  assert.equal(request.body.title, '阶段小结')
+  assert.equal(request.body.reviewType, 'TASK')
+})
+
+test('管理员校验异常不读取敏感列表，重试校验通过后再加载', async t => {
+  let first = true
+  const { page, calls } = await session(t, 1280, {
+    '/users/me': route => {
+      if (!first) return ok(route, user)
+      first = false
+      return route.fulfill({ status: 503, json: { code: 503, message: '暂时无法连接' } })
+    }
+  })
+  await signIn(page, app.url)
+  await page.goto(path('admin/users'))
+  await visible(page, '.admin-page .empty-action')
+  assert.equal(calls.some(x => x.path === '/admin/users'), false)
+  await click(page, '重试')
+  await visible(page, '.user-card')
+  assert.equal(calls.filter(x => x.path === '/admin/users').length, 1)
+  await page.locator('.user-name').first().click()
+  await visible(page, '.detail-fields')
+  await click(page, '关闭')
+})
+
+test('偏好改变后使用新的默认视图，并在切换标签时保持当前选择', async t => {
+  const { page, calls } = await session(t, 1280, {
+    '/settings': (route, { body }) => ok(route, { ...fixtures['/settings'], ...body })
+  })
+  await signIn(page, app.url)
+  await click(page, '个人中心')
+  await click(page, '看板')
+  await click(page, '任务')
+  await visible(page, '.board .task-card')
+  assert.deepEqual(calls.find(x => x.method === 'PATCH').body, { defaultTaskView: 'BOARD' })
+  await click(page, '列表')
+  await click(page, '日程')
+  await visible(page, '.schedule-page')
+  await click(page, '任务')
+  await visible(page, '.task-list .task-card')
+})
+
+test('通知深链只处理一次，返回列表不会再次跳向任务', async t => {
+  const { page, calls } = await session(t)
+  await signIn(page, app.url)
+  await page.locator('.workbench .notice').first().click()
+  await visible(page, '.detail-page .task-title')
+  await click(page, '返回')
+  await visible(page, '.notifications .notice')
+  await click(page, '详情')
+  await visible(page, '.tf-popup-center .detail-title')
+  assert.equal(calls.filter(x => x.path === '/notifications/5').length, 2)
+})

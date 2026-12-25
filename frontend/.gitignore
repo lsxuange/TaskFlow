@@ -1,0 +1,5 @@
+node_modules/
+dist/
+visual-results/
+.env.local
+.env.*.local
