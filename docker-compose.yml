@@ -1,0 +1,112 @@
+name: taskflow
+
+x-logging: &limited-logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  mysql:
+    image: mysql:8.4
+    platform: linux/amd64
+    restart: unless-stopped
+    stop_grace_period: 1m
+    mem_limit: 512m
+    logging: *limited-logs
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: taskflow
+      MYSQL_USER: taskflow_app
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+      - --innodb-buffer-pool-size=128M
+      - --max-connections=25
+      - --table-open-cache=256
+      - --temptable-max-ram=32M
+      - --performance-schema=OFF
+      - --binlog-expire-logs-seconds=259200
+    networks: [database]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - type: bind
+        source: ./sql/schema.sql
+        target: /docker-entrypoint-initdb.d/01-schema.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./deploy/02-grants.sql
+        target: /docker-entrypoint-initdb.d/02-grants.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      # The temporary initialization server has no TCP listener. Verify the app login and all 8 tables.
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP -h127.0.0.1 -u"$${MYSQL_USER}"
+          -D taskflow -Nse "SELECT COUNT(*) FROM information_schema.tables
+          WHERE table_schema='taskflow' AND table_name IN
+          ('sys_user','task_category','task','sys_notification','task_reminder','task_status_log','review','user_setting')"
+          | grep -qx 8
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 90s
+
+  backend:
+    image: taskflow-backend:${BACKEND_TAG:-1.0.0}
+    platform: linux/amd64
+    pull_policy: never
+    restart: unless-stopped
+    stop_grace_period: 40s
+    mem_limit: 512m
+    logging: *limited-logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [default, database]
+    ports:
+      - "127.0.0.1:18080:18080"
+    environment:
+      TZ: Asia/Shanghai
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m -Xss512k -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "18080"
+      SERVER_FORWARDHEADERSSTRATEGY: none
+      SERVER_TOMCAT_THREADS_MAX: "24"
+      SERVER_TOMCAT_THREADS_MINSPARE: "2"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/taskflow?connectionTimeZone=Asia/Shanghai&sslMode=REQUIRED
+      SPRING_DATASOURCE_USERNAME: taskflow_app
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "5"
+      SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: "1"
+      TASKFLOW_JWT_SECRET: ${TASKFLOW_JWT_SECRET:?Set TASKFLOW_JWT_SECRET in .env}
+      TASKFLOW_JWT_EXPIRATION_SECONDS: ${TASKFLOW_JWT_EXPIRATION_SECONDS:-604800}
+      TASKFLOW_CORS_ALLOWED_ORIGIN_PATTERNS: ${TASKFLOW_CORS_ALLOWED_ORIGIN_PATTERNS:?Set the browser origin in .env}
+      TASKFLOW_HEALTH_LOOPBACK: "true"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -T 7 -O - http://127.0.0.1:18080/api/health | grep -q '"database":"UP"'
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  mysql_data:
+    name: ${MYSQL_VOLUME_NAME:-taskflow_mysql_data}

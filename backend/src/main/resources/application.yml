@@ -20,7 +20,7 @@ mybatis-plus:
 
 taskflow:
   jwt:
-    secret: ${TASKFLOW_JWT_SECRET:TaskFlow-2026-Dev-Jwt-Secret-ChangeMe-32Bytes!}
+    secret: ${TASKFLOW_JWT_SECRET:}
     expiration-seconds: ${TASKFLOW_JWT_EXPIRATION_SECONDS:604800}
   cors:
     allowed-origin-patterns: ${TASKFLOW_CORS_ALLOWED_ORIGIN_PATTERNS:*}

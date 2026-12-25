@@ -54,7 +54,7 @@ test('401 清理会话，刷新和后退不可恢复已失效的页面', async t
   await signIn(page, app.url)
   await click(page, '任务')
   await visible(page, '.auth-page')
-  assert.equal(await page.evaluate(() => localStorage.getItem('taskflow_token')), null)
+  assert.equal(await page.evaluate(() => localStorage.getItem('taskflow_pc_token')), null)
   await page.goBack()
   await page.reload()
   await visible(page, '.auth-page')

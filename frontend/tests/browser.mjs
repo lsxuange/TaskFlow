@@ -9,13 +9,13 @@ export async function launch() {
     : { channel: 'chrome' })
 }
 
-export async function serve(dir = 'dist') {
+export async function serve(dir = 'dist', base = '/') {
   if (!existsSync(resolve(dir, 'index.html'))) throw Error(`请先构建 ${dir}`)
   const server = await preview({
-    configFile: false, build: { outDir: resolve(dir) },
+    base, configFile: false, build: { outDir: resolve(dir) },
     preview: { host: '127.0.0.1', port: 0 }
   })
-  return { url: `http://127.0.0.1:${server.httpServer.address().port}/`, close: () => server.httpServer.close() }
+  return { url: `http://127.0.0.1:${server.httpServer.address().port}${base}`, close: () => server.httpServer.close() }
 }
 
 export const user = { id: 1, username: 'demo_admin', nickname: '测试用户', role: 'ADMIN', status: 1, createTime: '2026-09-01 09:00:00' }

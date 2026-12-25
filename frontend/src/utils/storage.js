@@ -1,6 +1,8 @@
-export const TOKEN_KEY = 'taskflow_token'
-export const USER_KEY = 'taskflow_user'
-export const SETTINGS_KEY = 'taskflow_settings'
+// Production shares an origin with UniApp H5, whose stored objects use a different format.
+const prefix = import.meta.env.PROD ? 'taskflow_pc_' : 'taskflow_'
+export const TOKEN_KEY = `${prefix}token`
+export const USER_KEY = `${prefix}user`
+export const SETTINGS_KEY = `${prefix}settings`
 
 // Keep a per-tab fallback when storage is blocked or its quota is exhausted.
 const fallback = new Map()

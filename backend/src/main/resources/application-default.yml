@@ -1,0 +1,4 @@
+# Keep the existing no-profile development login behavior. Not part of the Docker build.
+taskflow:
+  jwt:
+    secret: ${TASKFLOW_JWT_SECRET:TaskFlow-2026-Dev-Jwt-Secret-ChangeMe-32Bytes!}

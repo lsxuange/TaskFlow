@@ -18,7 +18,7 @@ const root = 'visual-results'
 await mkdir(root, { recursive: true })
 const browser = await launch(), servers = [], report = []
 try {
-  servers.push(await serve(process.env.H5_DIR || '../mobile/dist/build/h5'))
+  servers.push(await serve(process.env.H5_DIR || '../mobile/dist/build/h5', '/h5/'))
   servers.push(await serve())
   for (const width of [390, 1280]) {
     const pages = await Promise.all(servers.map(() => testPage(browser, width)))
