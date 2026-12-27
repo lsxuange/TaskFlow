@@ -18,7 +18,8 @@ export async function serve(dir = 'dist', base = '/') {
   return { url: `http://127.0.0.1:${server.httpServer.address().port}${base}`, close: () => server.httpServer.close() }
 }
 
-export const user = { id: 1, username: 'demo_admin', nickname: '测试用户', role: 'ADMIN', status: 1, createTime: '2026-09-01 09:00:00' }
+export const user = { id: 1, username: 'demo_user', nickname: '测试用户', role: 'USER', status: 1, createTime: '2026-09-01 09:00:00' }
+export const admin = { id: 9, username: 'demo_admin', nickname: '测试管理员', role: 'ADMIN', status: 1, createTime: '2026-09-01 09:00:00' }
 const today = '2026-12-25'
 const task = {
   id: 1, title: '整理本周学习计划', description: '检查阅读清单，安排下一次讨论。',
@@ -49,7 +50,7 @@ export const fixtures = {
   '/statistics/task-trend': trend,
   '/statistics/priority-distribution': ['URGENT', 'HIGH', 'MEDIUM', 'LOW'].map((priority, i) => ({ priority, count: i ? 1 : 0 })),
   '/statistics/reviews': { totalCount: 2, dailyCount: 1, taskCount: 1, recentReviews: reviews, dateDistribution: trend.map(({ period }, i) => ({ date: period, count: Number(i === 5) })) },
-  '/admin/users': rows([user, { ...user, id: 2, username: 'demo_user', nickname: '普通账号', role: 'USER' }]), '/admin/users/1': user,
+  '/admin/users': rows([admin, user]), [`/admin/users/${admin.id}`]: admin, [`/admin/users/${user.id}`]: user,
   '/admin/statistics': { userTotal: 2, userEnabledCount: 2, userDisabledCount: 0, taskTotalCount: 3, reviewTotalCount: 2 }
 }
 
@@ -79,11 +80,11 @@ export async function testPage(browser, width, overrides = {}) {
   return { page, calls, errors }
 }
 
-export async function signIn(page, url) {
+export async function signIn(page, url, account = user) {
   await page.goto(url)
   const inputs = page.locator('.auth-page input')
-  await inputs.first().fill(user.username)
+  await inputs.first().fill(account.username)
   await inputs.last().fill('demo-pass')
   await page.locator('.submit-btn').click()
-  await page.locator('.workbench .metric').first().waitFor()
+  await page.locator(account.role === 'ADMIN' ? '.overview-page .metric' : '.workbench .metric').first().waitFor()
 }

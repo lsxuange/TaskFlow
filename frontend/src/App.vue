@@ -6,7 +6,7 @@
         <KeepAlive v-if="user.isLoggedIn" :key="user.token">
           <component :is="Component" v-if="route.meta.tab" :key="route.path" />
         </KeepAlive>
-        <component :is="Component" v-if="!route.meta.tab" :key="route.meta.consumeQuery ? route.path : route.fullPath" />
+        <component :is="Component" v-if="!route.meta.tab" :key="route.meta.admin ? '/pages/admin' : route.meta.consumeQuery ? route.path : route.fullPath" />
       </RouterView>
       <TabBar v-if="$route.meta.tab" />
     </div>

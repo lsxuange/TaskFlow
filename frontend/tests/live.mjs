@@ -58,7 +58,7 @@ async function login(page, name, pass) {
   await fields.last().fill(pass)
   const value = await action(page, 'POST', '/auth/login', () => page.locator('.submit-btn:visible').click())
   assert.equal(value.user.username, name)
-  await page.locator('.workbench:visible .metric').first().waitFor()
+  await page.locator(`${value.user.role === 'ADMIN' ? '.overview-page' : '.workbench'}:visible .metric`).first().waitFor()
   return value.user
 }
 async function confirm(page, option, method, path) {
@@ -194,19 +194,23 @@ try {
     admin = await client('Admin', pcUrl, 1280)
     const operator = await login(admin, process.env.TF_TEST_ADMIN, process.env.TF_TEST_ADMIN_PASSWORD)
     assert.equal(operator.role, 'ADMIN')
-    await admin.locator('.user-chip').click()
-    await click(admin, '平台统计')
-    await admin.locator('.platform-page .metric').first().waitFor()
-    await admin.locator('.user-chip').click()
-    await click(admin, '用户管理')
+    await admin.locator('.overview-page .metric').nth(4).waitFor()
+    assert.equal(await admin.locator('.overview-page .metric').count(), 5)
+    assert.equal(await admin.locator('.tf-web-header').count(), 0)
+    await admin.locator('.sidebar-nav .nav-item').filter({ hasText: '平台统计' }).click()
+    await admin.locator('.platform-page .metric').nth(4).waitFor()
+    await action(admin, 'GET', '/admin/statistics', () => click(admin, '刷新数据'))
+    await admin.locator('.sidebar-nav .nav-item').filter({ hasText: '用户管理' }).click()
+    await admin.locator('.users-page .user-row').first().waitFor()
     await admin.getByLabel('搜索用户').fill(username)
     await action(admin, 'GET', '/admin/users', () => click(admin, '搜索'))
-    const card = admin.locator('.user-card').filter({ hasText: '@' + username + ' ·' })
-    await card.locator('.user-name').click()
+    const row = admin.locator('.users-page .user-row').filter({ hasText: '@' + username })
+    await row.waitFor()
+    await row.locator('.user-name').click()
     await admin.locator('.detail-fields').getByText(String(registered.id), { exact: true }).waitFor()
     await click(admin, '关闭')
     const toggle = async label => {
-      await card.locator('.user-footer .tf-link').filter({ hasText: label }).click()
+      await row.locator('.user-footer .tf-link').filter({ hasText: label }).click()
       return action(admin, 'PATCH', `/admin/users/${registered.id}/status`, () => click(admin, '确定'))
     }
     assert.equal((await toggle('禁用')).status, 0)
@@ -220,6 +224,8 @@ try {
     } finally {
       assert.equal((await toggle('启用')).status, 1)
     }
+    await admin.locator('.topbar-back').click()
+    await admin.locator('.workbench:visible .metric').first().waitFor()
     await login(pc, username, password)
     await login(h5, username, password)
     passed('管理员仅禁用本次新建用户，双端实际 401 并清理会话，恢复后双端重新登录')

@@ -6,8 +6,10 @@ import { finishChoice, toast } from '../utils/ui'
 
 const login = '/pages/login/index'
 const home = '/pages/workbench/index'
+const adminOverview = '/pages/admin/overview'
+const entryFor = user => (user.isAdmin ? adminOverview : home)
 const routes = [
-  { path: '/', redirect: home },
+  { path: '/', redirect: () => entryFor(useUserStore()) },
   { path: login, component: () => import('../pages/login/index.vue'), meta: { title: '登录' } },
   { path: home, component: () => import('../pages/workbench/index.vue'), meta: { title: '工作台', tab: 'workbench' } },
   { path: '/pages/task/list', component: () => import('../pages/task/list.vue'), meta: { title: '任务', tab: 'task' } },
@@ -20,8 +22,17 @@ const routes = [
   { path: '/pages/review/detail', component: () => import('../pages/review/detail.vue'), meta: { title: '复盘详情' } },
   { path: '/pages/statistics/index', component: () => import('../pages/statistics/index.vue'), meta: { title: '数据统计' } },
   { path: '/pages/user/index', component: () => import('../pages/user/index.vue'), meta: { title: '我的', tab: 'user' } },
-  { path: '/pages/admin/users', component: () => import('../pages/admin/users.vue'), meta: { title: '用户管理', admin: true } },
-  { path: '/pages/admin/statistics', component: () => import('../pages/admin/statistics.vue'), meta: { title: '平台统计', admin: true } },
+  {
+    path: '/pages/admin',
+    component: () => import('../components/AdminLayout.vue'),
+    meta: { admin: true },
+    redirect: adminOverview,
+    children: [
+      { path: 'overview', component: () => import('../pages/admin/overview.vue'), meta: { title: '管理总览', admin: true } },
+      { path: 'users', component: () => import('../pages/admin/users.vue'), meta: { title: '用户管理', admin: true } },
+      { path: 'statistics', component: () => import('../pages/admin/statistics.vue'), meta: { title: '平台统计', admin: true } }
+    ]
+  },
   { path: '/:pathMatch(.*)*', redirect: home }
 ]
 export const tabs = routes.filter(route => route.meta?.tab)
@@ -33,7 +44,7 @@ const router = createRouter({
 router.beforeEach(async to => {
   const user = useUserStore()
   if (!user.isLoggedIn) return to.path === login || login
-  if (to.path === login) return home
+  if (to.path === login) return entryFor(user)
   if (to.meta.admin) {
     try {
       if (!await checkAdmin()) {

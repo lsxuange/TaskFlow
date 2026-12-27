@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { launch, serve, testPage, signIn, user, fixtures } from './browser.mjs'
+import { launch, serve, testPage, signIn, user, admin, fixtures } from './browser.mjs'
 
 let browser, app
 before(async () => { app = await serve(); browser = await launch() })
@@ -16,12 +16,16 @@ async function session(t, width = 1280, overrides = {}) {
   return result
 }
 const ok = (route, data) => route.fulfill({ json: { code: 200, data } })
+const adminAuth = {
+  '/auth/login': route => ok(route, { token: 'admin-session', user: admin }),
+  '/users/me': route => ok(route, admin)
+}
 const path = name => `${app.url}#/pages/${name}`
 const visible = (page, selector) => page.locator(selector).first().waitFor()
 const click = (page, text) => page.getByRole('button', { name: text, exact: true }).first().click()
 
-test('登录、注册表单、受保护链接、管理员服务端校验和退出清理', async t => {
-  const { page, calls } = await session(t, 1280, { '/users/me': route => ok(route, { ...user, role: 'USER' }) })
+test('登录、注册表单、受保护链接、普通用户管理页服务端校验和退出清理', async t => {
+  const { page, calls } = await session(t, 1280)
   await page.goto(path('admin/users'))
   await visible(page, '.auth-page')
   assert.equal(calls.length, 0)
@@ -36,10 +40,12 @@ test('登录、注册表单、受保护链接、管理员服务端校验和退�
   assert.equal(await password.getAttribute('type'), 'text')
   await password.press('Enter')
   await visible(page, '.workbench .task-card')
-  assert.equal(calls[0].token, undefined)
-  assert.equal(calls[1].token, 'Bearer test-session')
+  const loginCall = calls.find(x => x.path === '/auth/login')
+  assert.equal(loginCall.token, undefined)
+  assert.ok(calls.filter(x => x.path !== '/auth/login').every(x => x.token === 'Bearer test-session'))
   await page.goto(path('admin/users'))
   await visible(page, '.profile-page')
+  assert.ok(calls.some(x => x.path === '/users/me' && x.token === 'Bearer test-session'))
   assert.equal(calls.some(x => x.path.startsWith('/admin/')), false)
   await page.locator('.menu-row').filter({ hasText: '退出登录' }).click()
   await click(page, '退出')
@@ -157,15 +163,19 @@ test('新建事项复盘、关联任务、保存并回到复盘列表', async t 
 })
 
 test('管理员校验异常不读取敏感列表，重试校验通过后再加载', async t => {
-  let first = true
+  let failNext = false
   const { page, calls } = await session(t, 1280, {
+    ...adminAuth,
     '/users/me': route => {
-      if (!first) return ok(route, user)
-      first = false
-      return route.fulfill({ status: 503, json: { code: 503, message: '暂时无法连接' } })
+      if (failNext) {
+        failNext = false
+        return route.fulfill({ status: 503, json: { code: 503, message: '暂时无法连接' } })
+      }
+      return ok(route, admin)
     }
   })
-  await signIn(page, app.url)
+  await signIn(page, app.url, admin)
+  failNext = true
   await page.goto(path('admin/users'))
   await visible(page, '.admin-page .empty-action')
   assert.equal(calls.some(x => x.path === '/admin/users'), false)
@@ -175,6 +185,108 @@ test('管理员校验异常不读取敏感列表，重试校验通过后再加�
   await page.locator('.user-name').first().click()
   await visible(page, '.detail-fields')
   await click(page, '关闭')
+})
+
+test('管理员登录进入管理总览，展示 5 项 KPI 且无用户端顶栏', async t => {
+  const { page, calls } = await session(t, 1280, adminAuth)
+  await signIn(page, app.url, admin)
+  assert.equal(new URL(page.url()).hash, '#/pages/admin/overview')
+  await visible(page, '.overview-page .metric')
+  assert.equal(await page.locator('.overview-page .metric').count(), 5)
+  for (const [label, value] of [['用户总数', '2'], ['正常用户数', '2'], ['禁用用户数', '0'], ['任务总数', '3'], ['复盘总数', '2']]) {
+    const card = page.locator('.overview-page .metric').filter({ hasText: label })
+    await card.locator('.metric-value').filter({ hasText: new RegExp(`^${value}$`) }).waitFor()
+  }
+  assert.equal(await page.locator('.tf-web-header, .user-chip').count(), 0)
+  assert.equal(await page.locator('.admin-shell .admin-topbar').count(), 1)
+  assert.equal(calls.filter(x => x.path === '/admin/statistics').length, 1)
+  assert.equal(calls.some(x => x.path === '/dashboard/summary'), false)
+})
+
+test('普通用户访问管理页被拦截且不请求管理接口', async t => {
+  const { page, calls } = await session(t, 1280)
+  await signIn(page, app.url)
+  await page.goto(path('admin/users'))
+  await visible(page, '.profile-page')
+  assert.ok(calls.some(x => x.path === '/users/me' && x.token === 'Bearer test-session'))
+  assert.equal(calls.some(x => x.path.startsWith('/admin/')), false)
+  assert.equal(await page.locator('.admin-shell, .users-page').count(), 0)
+})
+
+test('管理员用户管理：搜索、查看详情、禁用与启用，且不能禁用自己', async t => {
+  let people = [admin, user]
+  const { page, calls } = await session(t, 1280, {
+    ...adminAuth,
+    '/admin/users': (route, { url }) => {
+      const keyword = (url.searchParams.get('keyword') || '').toLowerCase()
+      const status = url.searchParams.get('status')
+      const records = people.filter(item =>
+        (!keyword || item.username.toLowerCase().includes(keyword) || (item.nickname || '').toLowerCase().includes(keyword)) &&
+        (status === null || String(item.status) === status))
+      return ok(route, { records, total: records.length, page: 1, pageSize: 10 })
+    },
+    [`/admin/users/${admin.id}`]: route => ok(route, people.find(item => item.id === admin.id)),
+    [`/admin/users/${user.id}`]: route => ok(route, people.find(item => item.id === user.id)),
+    [`/admin/users/${user.id}/status`]: (route, { body }) => {
+      people = people.map(item => item.id === user.id ? { ...item, status: body.status } : item)
+      return ok(route, people.find(item => item.id === user.id))
+    }
+  })
+  await signIn(page, app.url, admin)
+  await page.locator('.sidebar-nav .nav-item').filter({ hasText: '用户管理' }).click()
+  await visible(page, '.users-page .user-row')
+  assert.equal(await page.locator('.users-page .user-row').count(), 2)
+  const selfRow = page.locator('.users-page .user-row').filter({ hasText: '@' + admin.username })
+  await selfRow.locator('.self-hint').waitFor()
+  assert.equal((await selfRow.locator('.toggle-btn').innerText()).trim(), '当前账号')
+  assert.equal(await selfRow.locator('.toggle-btn').isDisabled(), true)
+
+  await page.getByLabel('搜索用户').fill(user.username)
+  await click(page, '搜索')
+  const row = page.locator('.users-page .user-row').filter({ hasText: '@' + user.username })
+  await row.waitFor()
+  assert.equal(await page.locator('.users-page .user-row').count(), 1)
+  assert.equal(calls.filter(x => x.path === '/admin/users')[1].url.searchParams.get('keyword'), user.username)
+
+  await row.locator('.user-name').click()
+  await visible(page, '.detail-fields')
+  assert.ok((await page.locator('.detail-card').innerText()).includes('@' + user.username))
+  await click(page, '关闭')
+  await page.locator('.detail-card').waitFor({ state: 'hidden' })
+
+  await row.locator('.toggle-btn').click()
+  await visible(page, '.tf-confirm')
+  await click(page, '确定')
+  await row.locator('.status-pill').filter({ hasText: '已禁用' }).waitFor()
+  await row.locator('.toggle-btn').filter({ hasText: '启用' }).click()
+  await visible(page, '.tf-confirm')
+  await click(page, '确定')
+  await row.locator('.status-pill').filter({ hasText: '正常' }).waitFor()
+  assert.deepEqual(calls.filter(x => x.method === 'PATCH').map(x => [x.path, x.body]), [
+    [`/admin/users/${user.id}/status`, { status: 0 }],
+    [`/admin/users/${user.id}/status`, { status: 1 }]
+  ])
+})
+
+test('管理员平台统计页加载并刷新实时数据', async t => {
+  let statisticsCalls = 0
+  const { page, calls } = await session(t, 1280, {
+    ...adminAuth,
+    '/admin/statistics': route => {
+      statisticsCalls += 1
+      return ok(route, { ...fixtures['/admin/statistics'], taskTotalCount: statisticsCalls >= 3 ? 7 : 3 })
+    }
+  })
+  await signIn(page, app.url, admin)
+  await page.locator('.sidebar-nav .nav-item').filter({ hasText: '平台统计' }).click()
+  await visible(page, '.platform-page .metric')
+  assert.equal(await page.locator('.platform-page .metric').count(), 5)
+  const taskMetric = page.locator('.platform-page .metric').filter({ hasText: '任务总数' })
+  await taskMetric.locator('.metric-value').filter({ hasText: /^3$/ }).waitFor()
+  assert.equal(calls.filter(x => x.path === '/admin/statistics').length, 2)
+  await click(page, '刷新数据')
+  await taskMetric.locator('.metric-value').filter({ hasText: /^7$/ }).waitFor()
+  assert.equal(calls.filter(x => x.path === '/admin/statistics').length, 3)
 })
 
 test('偏好改变后使用新的默认视图，并在切换标签时保持当前选择', async t => {

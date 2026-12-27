@@ -135,7 +135,8 @@ async function handleSubmit() {
       const data = await login({ username: form.username, password: form.password })
       userStore.setLogin(data.token, data.user)
       toast('登录成功', 'success', 1500)
-      router.replace('/pages/workbench/index')
+      // The admin route guard re-verifies the role against GET /users/me.
+      router.replace(data.user?.role === 'ADMIN' ? '/pages/admin/overview' : '/pages/workbench/index')
       return
     }
     const payload = { username: form.username, password: form.password }

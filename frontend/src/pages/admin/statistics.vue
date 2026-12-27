@@ -1,15 +1,33 @@
 <template>
-  <AppHeader />
-  <div class="tf-page platform-page">
-    <div class="tf-heading"><div><span class="tf-title">平台统计</span><span class="tf-caption">全平台用户、任务与复盘概览</span></div></div>
+  <div class="admin-page platform-page">
+    <div class="tf-heading page-heading">
+      <div>
+        <span class="tf-title">平台统计</span>
+        <span class="tf-caption">全平台用户、任务与复盘概览</span>
+      </div>
+      <TfAction v-if="ready && statistics && !error" class="tf-btn tf-btn-plain refresh-btn" :disabled="loading" @click="load">
+        <TfIcon type="refreshempty" size="15" color="currentColor" />
+        {{ loading ? '刷新中…' : '刷新数据' }}
+      </TfAction>
+    </div>
     <EmptyState v-if="!ready" :title="guardError ? '权限校验失败' : '正在验证管理员身份…'" :error="guardError" :action="guardError ? '重试' : ''" @action="enter" />
     <template v-else>
-      <span v-if="loading" class="hint">正在更新平台数据…</span>
       <EmptyState v-if="error" title="平台统计加载失败" action="重试" error @action="load" />
-      <div v-if="statistics" class="metric-grid">
-        <div v-for="metric in metrics" :key="metric.key" class="tf-card metric" :class="metric.tone"><div class="metric-icon"><TfIcon :type="metric.icon" size="24" :color="metric.color" /></div><span class="metric-value"><CountUp :value="statistics[metric.key]" /></span><span class="metric-label">{{ metric.label }}</span></div>
-      </div>
-      <span class="hint">统计包含正常与禁用账号的数据。下拉可刷新。</span>
+      <span v-else-if="loading && !statistics" class="loading-hint" role="status">正在加载平台数据…</span>
+      <template v-else-if="statistics">
+        <span v-if="loading" class="updating-hint" role="status">正在更新平台数据…</span>
+        <div class="metric-grid" :aria-busy="loading">
+          <AdminMetricCard v-for="metric in platformMetrics" :key="metric.key" :metric="metric" :value="statistics[metric.key]" />
+        </div>
+        <div class="stats-note tf-card">
+          <span class="note-icon"><TfIcon type="info" size="17" color="#038dec" /></span>
+          <div class="note-copy">
+            <span class="note-title">统计说明</span>
+            <span class="note-desc">统计包含正常与禁用账号的数据；数据来自平台实时统计接口，手机端可下拉刷新当前页面。</span>
+          </div>
+        </div>
+      </template>
+      <EmptyState v-else title="暂无平台统计数据" description="当前没有可展示的统计数据，请稍后刷新" action="刷新" @action="load" />
     </template>
   </div>
 </template>
@@ -19,20 +37,14 @@ import { usePageScroll } from '../../composables/pageScroll'
 import { toast } from '../../utils/ui'
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import EmptyState from '../../components/EmptyState.vue'
-import CountUp from '../../components/CountUp.vue'
+import AdminMetricCard from '../../components/AdminMetricCard.vue'
 import { getPlatformStatistics } from '../../api/admin'
 import { checkAdmin } from '../../utils/admin'
+import { platformMetrics } from '../../utils/adminMetrics'
 
 const router = useRouter()
 const route = useRoute()
 const ready = ref(false), guardError = ref(false), statistics = ref(null), loading = ref(false), error = ref(false)
-const metrics = [
-  { key: 'userTotal', label: '用户总数', icon: 'staff', tone: 'wide', color: '#038dec' },
-  { key: 'userEnabledCount', label: '正常用户', icon: 'person', tone: 'green', color: '#00a870' },
-  { key: 'userDisabledCount', label: '禁用用户', icon: 'locked', tone: 'red', color: '#f53f3f' },
-  { key: 'taskTotalCount', label: '任务总数', icon: 'list', tone: 'blue', color: '#038dec' },
-  { key: 'reviewTotalCount', label: '复盘总数', icon: 'compose', tone: 'amber', color: '#d97706' }
-]
 let entryVersion = 0, requestVersion = 0, disposed = false
 onMounted(() => {
   if (route.meta.guardError) guardError.value = true
@@ -42,7 +54,7 @@ usePageScroll(enter)
 onBeforeUnmount(() => { disposed = true; ++entryVersion; ++requestVersion })
 async function enter() {
   const version = ++entryVersion
-  ++requestVersion; ready.value = false; guardError.value = false; statistics.value = null
+  ++requestVersion; ready.value = false; guardError.value = false; statistics.value = null; loading.value = false; error.value = false
   try {
     const allowed = await checkAdmin()
     if (disposed || version !== entryVersion) return
@@ -66,19 +78,26 @@ async function load() {
 }
 </script>
 <style scoped>
-.metric-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--tf-gap); }
-.metric { padding: 20px; }
-.metric.wide { grid-column: 1 / -1; background: linear-gradient(120deg, var(--tf-soft), white); }
-.metric-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: var(--tf-soft); }
-.green .metric-icon { background: #e8f8f0; }
-.red .metric-icon { background: #fff1f0; }
-.amber .metric-icon { background: var(--tf-warm); }
-.metric-value { display: block; font-size: 30px; font-weight: 700; margin: 12px 0 4px; overflow-wrap: anywhere; }
-.metric-label, .hint { color: var(--tf-muted); font-size: 14px; }
-.hint { display: block; padding: 18px 0; }
-@media (min-width: 960px) {
-  .metric-grid { grid-template-columns: 1.2fr repeat(4,minmax(0,1fr)); }
-  .metric.wide { grid-column: auto; }
+.platform-page { font-size: 14px; }
+.platform-page .tf-title { font-size: 22px; }
+.platform-page .tf-caption { font-size: 13px; }
+.page-heading { align-items: flex-end; margin-bottom: 18px; }
+.refresh-btn { min-height: 38px; padding: 0 14px; font-size: 13px; gap: 6px; }
+.metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.loading-hint { display: block; padding: 26px 4px; color: #6b8198; font-size: 13px; text-align: center; }
+.updating-hint { display: block; margin-bottom: 10px; color: #6b8198; font-size: 12px; }
+.stats-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; padding: 14px 16px; }
+.note-icon { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #eaf5ff; }
+.note-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.note-title { color: #163a5a; font-size: 13px; font-weight: 650; }
+.note-desc { color: #6b8198; font-size: 12px; line-height: 1.55; }
+@media (min-width: 768px) {
+  .platform-page .tf-title { font-size: 26px; }
+  .platform-page .tf-caption { font-size: 14px; }
+  .page-heading { margin-bottom: 22px; }
+  .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 }
-@media (max-width: 767px) { .platform-page { padding: 20px 16px 36px; } }
+@media (min-width: 1280px) {
+  .metric-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 </style>
