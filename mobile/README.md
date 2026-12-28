@@ -1,6 +1,6 @@
-    # TaskFlow 移动端
+# TaskFlow 移动端
 
-使用 Uniapp（Vue 3）+ Vite + Pinia + uni-ui。批次 1～7 已完成认证、任务、日程、通知、复盘、个人统计与设置、昵称编辑，以及独立的管理员用户管理/平台统计页，共 14 个页面。头像选择延后；批次 8 已完成 H5 两闭环及 Android 模拟器基座核心闭环，签名 APK/IPA 未生成。
+《软件开发项目实训》的移动端部分，使用 Uniapp（Vue 3）+ Vite + Pinia + uni-ui。当前共 14 个页面：认证、工作台、任务、日程、通知、复盘、个人统计与设置、昵称编辑，以及独立的管理员用户管理 / 平台统计页。目标形态为 H5 和 Android/iOS App。头像选择延后，签名 APK/IPA 未生成；PC Web 前端是独立工程，见 [frontend/README.md](../frontend/README.md)。
 
 ## 目录说明
 
@@ -14,28 +14,33 @@ mobile/
 ├─ scripts/uni-cli.cjs      # 设置项目绝对路径为 UNI_INPUT_DIR 后调用 Uni CLI
 ├─ pages/
 │  ├─ login/index.vue       # P0 登录 / 注册（页内切换）
+│  ├─ workbench/index.vue   # P1 工作台
+│  ├─ task/                 # P2 任务列表、P3 详情、P4 新建 / 编辑
+│  ├─ schedule/index.vue    # P5 日程
+│  ├─ notification/list.vue # P6 通知中心
+│  ├─ review/               # P7 复盘列表、P8 编辑、P9 详情
+│  ├─ statistics/index.vue  # P10 数据统计
 │  ├─ user/index.vue        # P11 个人中心与昵称编辑
-│  ├─ workbench/index.vue   # P1 真实工作台
-│  ├─ task/ schedule/       # 任务闭环与日程规划
-│  └─ notification/ review/ statistics/ admin/  # 已接通的业务页面
+│  └─ admin/                # P12 用户管理、P13 平台统计
 ├─ components/
-│  └─ TaskCard.vue / MonthCalendar.vue / CategoryManager.vue / EmptyState.vue
+│  ├─ TaskCard.vue / MonthCalendar.vue / CategoryManager.vue / EmptyState.vue
+│  └─ 其他页面复用组件
 ├─ api/                     # 接口封装（按业务模块拆分，含 admin）
 ├─ utils/request.js         # baseUrl、Bearer Token、401 处理与错误 Toast
-├─ store/user.js            # Pinia 用户与 Token 状态
+├─ store/                   # Pinia 用户、设置状态
 └─ static/                  # Logo、默认头像、TabBar 图标
 ```
 
 ## 启动 H5
 
-先启动 `backend`（默认 `127.0.0.1:18080`），再执行：
+先启动 [backend](../backend/README.md)（默认 `127.0.0.1:18080`），再从 `mobile` 目录执行：
 
 ```powershell
 npm install
 npm run dev:h5
 ```
 
-访问 `http://localhost:5174`。`utils/request.js` 中 `BASE_URL` 默认为 `http://localhost:18080/api`，可用 `VITE_API_BASE_URL` 覆盖；开发端口在 `vite.config.js` 中设置为 `5174` 且启用 `strictPort`。
+访问 `http://localhost:5174`。`utils/request.js` 中 `BASE_URL` 默认为 `http://localhost:18080/api`，可用 `VITE_API_BASE_URL` 覆盖；开发端口在 `vite.config.js` 中设置为 `5174` 且启用 `strictPort`。端口被占用时通过 `npm run dev:h5 -- --port 5175` 指定其他空闲端口。
 
 独立联调示例：`$env:VITE_API_BASE_URL='http://localhost:18086/api'` 后执行 `node scripts/uni-cli.cjs --port 5176`。此变量在开发／构建时读取，不是发行包运行时配置。
 
@@ -49,42 +54,36 @@ npm run build:h5
 
 ## HBuilderX / App
 
-工程采用根目录式 Uniapp 结构，可直接用 HBuilderX 导入 `mobile/` 并在 HBuilderX 中运行 H5 或 App（HBuilderX 内置编译器不依赖 npm 脚本）。若使用命令行构建 App，可执行 `npm run dev:app` 或 `npm run build:app`。
+工程采用根目录式 Uniapp 结构，可直接用 HBuilderX 导入 `mobile/` 并在 HBuilderX 中运行 H5 或 App（HBuilderX 内置编译器不依赖 npm 脚本）。若使用命令行构建 App 资源，可执行 `npm run dev:app` 或 `npm run build:app`，产物位于 `dist/build/app/`；该资源不是签名 APK/IPA，发行包仍需按 DCloud 流程配置证书后打包。
 
-App 真机联调时，将 `utils/request.js` 中的 `BASE_URL` 改为电脑局域网地址（如 `http://192.168.x.x:18080/api`），并确认手机与电脑在同一网络；批次 1 已完成 H5 浏览器联调；批次 2 已完成 H5 构建和后端真实数据库回归，App 真机与打包验证安排在阶段节点执行。
+App 真机联调时，将 `utils/request.js` 中的 `BASE_URL` 改为电脑局域网地址（如 `http://192.168.x.x:18080/api`），或设置 `VITE_API_BASE_URL` 后重新构建，并确认手机与电脑在同一网络。后端默认仅监听 `127.0.0.1`，局域网测试需临时设置 `SERVER_ADDRESS=0.0.0.0`；模拟器也可通过 ADB reverse 将设备 18080 转发到电脑后端。当前 Android 调试基座已使用 HBuilderX 5.39 + MuMu Android 15 验证登录、日程创建、执行、完成、事项复盘及通知和全部已读。
 
-## 日程与复盘入口
+## 页面与交互要点
 
 - 日程默认今天／日视图，切换日／周／月保留选中日期，周一开始；周／月统计与下方当日列表分别加载并可重试。
 - 未安排任务使用 S4 分页与四项状态筛选；安排、改期、移出日程均在 P5 调用 T8，不进入完整编辑页。
-- 新建路由支持可选 `planDate=yyyy-MM-dd`，仅新建模式预填。保存或详情返回时由 P5 `onShow` 刷新。
+- 新建任务路由支持可选 `planDate=yyyy-MM-dd`，仅新建模式预填。保存或详情返回时由 P5 `onShow` 刷新。
 - 日期请求使用序号防止旧响应覆盖新选择；任务卡操作期间防止重复提交。任务详情关联复盘单独加载、单独重试，不阻断任务主体。
-- T11 显示真实复盘标题、日期和摘要，批次 5 已接通复盘创建／详情及双向任务入口。T8 改期后提交成功会即时检查到期提醒；每日 08:00 扫描到期提醒，通知中心提供筛选、详情、已读和任务跳转。
-
-复盘 P7～P9 支持每日／事项复盘、搜索筛选分页、每日唯一预检及冲突恢复、四组当天任务参考、可选关联任务、编辑与删除。`npm run test:review` 执行页面脚本交互测试，真实移动视口记录见 `docs/TaskFlow-批次5验收记录.md`。
+- 复盘 P7～P9 支持每日／事项复盘、搜索筛选分页、每日唯一预检及冲突恢复、四组当天任务参考、可选关联任务、编辑与删除。
 - 工作台通过 D1 聚合今日任务、完成率、逾期、即将到期、今日复盘摘要及最新通知；任务状态操作完成后刷新汇总。
-- `npm run test:schedule` 执行日期边界测试；`npm run build:h5` 构建。移动视口验证记录与截图见 [批次 3 验收记录](../docs/TaskFlow-批次3验收记录.md)。
-- `npm run test:batch4` 执行通知与工作台脚本交互测试（模拟 API，6 项）；本批已完成真实浏览器 390×844 移动视口联调，见[批次 4 验收记录](../docs/TaskFlow-批次4验收记录.md)。
-
-## 批次 6：统计与设置
-
-- P10 接通 ST1～ST4：任务概览、7 日／8 周／6 月完成趋势、四优先级分布、复盘计数、30 天每日复盘分布与最近复盘跳转。分区独立重试、下拉刷新和旧响应隔离；图表使用 `TrendBars`，不引入图表库。
-- P11 设置区支持四个提醒开关与默认 LIST／BOARD，300ms 防抖合并、串行保存，失败回退已确认值。总开关关闭时子开关置灰并保留值。
-- `store/settings.js` 缓存按账号隔离；退出／失效清空。首次进入任务页读取默认视图，页内切换只影响本页；更改偏好后的下次进入应用新值。进入时遇到尚未完成的设置保存，会等待结果。
-- `npm run test:batch6` 执行新增 11 项交互测试；全部前端测试：`node --test scripts/*.test.mjs`（33 项）。真实 H5 联调见[批次 6 验收记录](../docs/TaskFlow-批次6验收记录.md)。
+- 通知中心提供全部／未读筛选、分页、详情、已读与任务跳转，通知分页使用 uni-ui 的 `uni-load-more`。
+- P10 接通 ST1～ST4：任务概览、7 日／8 周／6 月完成趋势、四优先级分布、复盘计数、30 天每日复盘分布与最近复盘跳转；分区独立重试、下拉刷新和旧响应隔离，图表使用 `TrendBars`，不引入图表库。
+- P11 设置区支持四个提醒开关与默认 LIST／BOARD，300ms 防抖合并、串行保存，失败回退已确认值；总开关关闭时子开关置灰并保留值。`store/settings.js` 按账号缓存，退出／失效清空。任务页首次进入读取默认视图，页内切换只影响本页。
+- P12 用户管理只请求 AD1～AD3，P13 平台统计独立请求 AD4；普通用户直接进入会提示无权限并离开。
 
 ## 认证交互约定
 
 - 登录 / 注册接口调用 `request` 时传入 `{ auth: false }`，其 401/403 仅作为业务错误 Toast，不执行登录态失效跳转。
-- 受保护接口请求自动附带 `Authorization: Bearer <token>`；返回 401 时清除 `taskflow_token` 与 `taskflow_user`，回到登录页并提示“登录已失效，请重新登录”。
-- 登录态与用户信息通过 `uni.setStorageSync` 持久化，键名为 `taskflow_token`、`taskflow_user`；`store/user.js` 负责 Pinia 状态同步。
-- 设置缓存键 `taskflow_settings` 同步清除；旧登录请求的迟到响应不会清除新账号登录态或显示过时错误。
+- 受保护接口请求自动附带 `Authorization: Bearer <token>`；返回 401 时清除 `taskflow_token` 与 `taskflow_user`，清除设置缓存，回到登录页并提示“登录已失效，请重新登录”。
+- 登录态与用户信息通过 `uni.setStorageSync` 持久化，键名为 `taskflow_token`、`taskflow_user`；`store/user.js` 负责 Pinia 状态同步；旧登录请求的迟到响应不会清除新账号登录态或显示过时错误。
 - 登录成功进入工作台；修改密码成功与退出登录都会清除本地登录态并回到登录页；修改密码按后端约定不注销服务端旧 Token，客户端需使用新密码重新登录。
 
-## 批次 7 验证
+## 测试与构建
 
-`npm run test:batch7` 覆盖新增 14 项交互；`node --test scripts/*.test.mjs` 全量 47/47，`npm run build:h5` 通过。P12 只请求 AD1～AD3，P13 独立请求 AD4。真实移动视口、故障恢复与测试数据清理见[批次 7 验收记录](../docs/TaskFlow-批次7验收记录.md)。
+```powershell
+npm test
+npm run build:h5
+npm run build:app
+```
 
-## 批次 8 最终验证
-
-前端 npm.cmd test 为 47/47；H5 与 App 资源构建通过；通知分页使用 uni-load-more，实际使用 uni-ui 组件 5 种。Android 基座经 HBuilderX 5.39 + MuMu Android 15 验证登录、日程创建/执行/完成、事项复盘、通知和已读。详细设备连接、API 地址、源码清理和发行包边界见[打包与交付说明](../docs/TaskFlow-打包与交付说明.md)。
+`npm test` 当前 47/47 通过，包含页面脚本交互测试（认证、日程、任务、通知、复盘、统计设置、管理员）与 H5 静态构建校验；`npm run build:h5` 与 `npm run build:app` 均已通过。真实移动视口联调、故障恢复、测试数据清理与 Android 基座验证见 [批次 3～8 验收记录](../docs/README.md) 和 [打包与交付说明](../docs/TaskFlow-打包与交付说明.md)。测试产生的临时账号按随机前缀创建并在结束后清理，不改动 `demo`、`admin` 等既有账号。

@@ -7,8 +7,8 @@ delivery/
 *.log
 
 # Local configuration and editor files
-taskflow-server/config/application.properties
-taskflow-server/config/application.yml
+backend/config/application.properties
+backend/config/application.yml
 .env
 .env.local
 .env.*.local
@@ -18,6 +18,3 @@ taskflow-server/config/application.yml
 *.iml
 .DS_Store
 Thumbs.db
-
-# Project documentation is maintained locally and is not published
-/docs/

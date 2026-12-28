@@ -1,5 +1,5 @@
 {
-  "name": "taskflow-app",
+  "name": "taskflow-mobile",
   "version": "0.1.0",
   "private": true,
   "description": "TaskFlow 个人任务规划与复盘管理移动端（Uniapp Vue 3）",
