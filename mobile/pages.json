@@ -28,6 +28,13 @@
       }
     },
     {
+      "path": "pages/demand-pool/index",
+      "style": {
+        "navigationBarTitleText": "需求池",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
       "path": "pages/task/detail",
       "style": {
         "navigationBarTitleText": "任务详情",

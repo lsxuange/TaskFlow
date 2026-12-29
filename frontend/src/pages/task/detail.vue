@@ -66,7 +66,7 @@ let disposed = false, loadSequence = 0
 onMounted(load)
 onBeforeUnmount(() => { disposed = true; ++loadSequence; ++reviewSequence })
 usePageScroll(load)
-const back = useBack('/pages/task/list')
+const back = useBack(route.query.from === 'demand-pool' ? '/pages/demand-pool/index' : '/pages/task/list')
 async function load() {
   if (disposed) return
   if (!id.value) { error.value = '任务 ID 无效，请返回任务列表'; return }

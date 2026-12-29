@@ -53,16 +53,16 @@ import EmptyState from '../../components/EmptyState.vue'
 import { getTask, getTaskLogs, getTaskReviews, updateTaskStatus, updateTaskPriority, deleteTask } from '../../api/task'
 import { statuses, statusLabel, isOverdue, confirmAction, selectPriority } from '../../utils/task'
 import { getToken } from '../../utils/request'
-const id = ref(null), task = ref(null), logs = ref([]), error = ref(''), loading = ref(false), busy = ref(false)
+const id = ref(null), task = ref(null), logs = ref([]), error = ref(''), loading = ref(false), busy = ref(false), returnUrl = ref('/pages/task/list')
 const reviews = ref([]), reviewsLoading = ref(false), reviewsError = ref('')
 let reviewSequence = 0
-onLoad((query) => { id.value = /^\d+$/.test(query.id || '') ? query.id : null })
+onLoad((query) => { id.value = /^\d+$/.test(query.id || '') ? query.id : null; returnUrl.value = query.from === 'demand-pool' ? '/pages/demand-pool/index' : '/pages/task/list' })
 onShow(() => {
   if (!getToken()) { uni.reLaunch({ url: '/pages/login/index' }); return }
   load()
 })
 onPullDownRefresh(async () => { await load(); uni.stopPullDownRefresh() })
-function back() { uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/task/list' }) }) }
+function back() { uni.navigateBack({ fail: () => uni.navigateTo({ url: returnUrl.value }) }) }
 async function load() {
   if (!id.value) { error.value = '任务 ID 无效，请返回任务列表'; return }
   loading.value = true; error.value = ''

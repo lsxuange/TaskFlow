@@ -7,6 +7,7 @@
         <div class="greeting"><span>{{ greeting }}，</span><span class="name">{{ nickname }}</span></div>
         <div class="quick-actions">
           <MagneticButton @click="createTask"><TfIcon type="plusempty" color="currentColor" size="17" />新建任务</MagneticButton>
+          <TfAction class="tf-link" @click="openPool">需求池 <TfIcon type="right" color="currentColor" size="14" /></TfAction>
           <TfAction class="tf-link" @click="openStatistics">数据统计 <TfIcon type="right" color="currentColor" size="14" /></TfAction>
         </div>
       </div>
@@ -125,6 +126,7 @@ function openReview() {
 }
 function goTasks() { router.push('/pages/task/list') }
 function openTask(id) { router.push(`/pages/task/detail?id=${id}`) }
+function openPool() { router.push('/pages/demand-pool/index') }
 function openStatistics() { router.push('/pages/statistics/index') }
 function openNotifications() { router.push('/pages/notification/list') }
 function openNotice(item) { router.push(`/pages/notification/list?notificationId=${item.id}`) }

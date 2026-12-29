@@ -4,6 +4,7 @@
     <view class="tf-heading">
       <text class="tf-title">日程</text>
       <view class="heading-actions">
+        <TfAction class="tf-btn tf-btn-plain" @click="openPool">需求池</TfAction>
         <TfAction class="tf-btn tf-btn-plain" @click="openUnscheduled">未安排</TfAction>
         <TfAction class="tf-btn tf-btn-primary" @click="newTask"><uni-icons type="plusempty" size="16" color="currentColor" />新建任务</TfAction>
       </view>
@@ -55,7 +56,7 @@
           <TaskCard v-for="task in day.tasks" :key="task.id" :task="task" :busy="busy" @open="openTask" @status="changeStatus" @priority="changePriority">
             <template #actions>
               <TfAction :disabled="busy" @click.stop="openPlan(task)">改期</TfAction>
-              <TfAction :disabled="busy" @click.stop="removePlan(task)">移出日程</TfAction>
+              <TfAction :disabled="busy" @click.stop="removePlan(task)">{{ task.status === 'DONE' ? '取消计划' : '移回需求池' }}</TfAction>
             </template>
           </TaskCard>
         </template>
@@ -172,7 +173,8 @@ function move(amount) {
   else uni.showToast({ title: '已到支持的日期边界', icon: 'none' })
 }
 function openTask(id) { if (!busy.value) uni.navigateTo({ url: `/pages/task/detail?id=${id}` }) }
-function newTask() { if (!busy.value) uni.navigateTo({ url: `/pages/task/edit?planDate=${selected.value}` }) }
+function openPool() { if (!busy.value) uni.navigateTo({ url: '/pages/demand-pool/index' }) }
+function newTask() { if (!busy.value) uni.navigateTo({ url: `/pages/task/edit?source=calendar&planDate=${selected.value}` }) }
 function openUnscheduled() { unscheduledPopup.value.open(); unscheduledOpen.value = true; loadUnscheduled(true) }
 function onUnscheduledChange(event) {
   unscheduledOpen.value = event.show
@@ -215,9 +217,9 @@ async function removePlan(task) {
   if (busy.value) return
   busy.value = true
   try {
-    if (!await confirmAction('移出日程', `将“${task.title}”移回未安排？`)) return
+    if (!await confirmAction(task.status === 'DONE' ? '取消计划' : '移回需求池', task.status === 'DONE' ? `将“${task.title}”移出日程？` : `将“${task.title}”移回需求池？`)) return
     await updateTaskPlanDate(task.id, null); await refresh()
-    uni.showToast({ title: '已移回未安排', icon: 'success' })
+    uni.showToast({ title: task.status === 'DONE' ? '已取消计划' : '已移回需求池', icon: 'success' })
   } catch { /* request displays failure */ } finally { busy.value = false }
 }
 async function changeStatus(task, status) {

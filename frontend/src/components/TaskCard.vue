@@ -9,7 +9,7 @@
     <div class="task-meta">
       <span>{{ task.categoryName || '无分类' }}</span>
       <span v-if="task.deadline" :class="{ overdue: isOverdue(task) }">{{ isOverdue(task) ? '已逾期 · ' : '截止 ' }}{{ task.deadline }}</span>
-      <span v-else-if="task.planDate">计划 {{ task.planDate }}</span>
+      <span v-if="task.planDate">计划 {{ task.planDate }}</span>
     </div>
     <div class="card-actions" @click.stop>
       <slot name="actions" :task="task" />

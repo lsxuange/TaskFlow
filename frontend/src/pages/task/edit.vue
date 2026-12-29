@@ -58,7 +58,7 @@ onMounted(() => {
 
   if (query.id && !/^\d+$/.test(query.id)) { loadError.value = '任务 ID 无效'; return }
   id.value = query.id || null
-  if (!id.value && parseDate(query.planDate)) form.planDate = query.planDate
+  if (!id.value && query.source === 'calendar' && parseDate(query.planDate)) form.planDate = query.planDate
   document.title = `${id.value ? '编辑任务' : '新建任务'} · TaskFlow`
   load()
 })
@@ -82,7 +82,7 @@ async function load() {
   } catch (cause) { loadError.value = cause.message }
   finally { loading.value = false }
 }
-const returnToTasks = useBack('/pages/task/list')
+const returnToTasks = useBack(route.query.from === 'demand-pool' ? '/pages/demand-pool/index' : '/pages/task/list')
 function back() { leaving = true; returnToTasks() }
 async function save() {
   if (saving.value) return

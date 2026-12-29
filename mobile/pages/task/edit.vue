@@ -39,7 +39,7 @@ import { createTask, getTask, updateTask, listCategories } from '../../api/task'
 import { priorities, validateTask, taskPayload, confirmAction } from '../../utils/task'
 import { getToken } from '../../utils/request'
 import { parseDate } from '../../utils/schedule'
-const id = ref(null), original = ref(null), categories = ref([]), errors = ref({}), loading = ref(false), saving = ref(false), ready = ref(false), loadError = ref('')
+const id = ref(null), original = ref(null), categories = ref([]), errors = ref({}), loading = ref(false), saving = ref(false), ready = ref(false), loadError = ref(''), returnUrl = ref('/pages/task/list')
 const form = reactive({ title: '', description: '', attentionNotes: '', categoryId: null, priority: 'MEDIUM', planDate: '', deadline: '', reminderDate: '' })
 const categoryOptions = computed(() => [{ id: null, name: '无分类' }, ...categories.value])
 const categoryIndex = computed(() => Math.max(0, categoryOptions.value.findIndex(item => item.id === form.categoryId)))
@@ -49,7 +49,8 @@ onLoad((query) => {
   if (!getToken()) { uni.reLaunch({ url: '/pages/login/index' }); return }
   if (query.id && !/^\d+$/.test(query.id)) { loadError.value = '任务 ID 无效'; return }
   id.value = query.id || null
-  if (!id.value && parseDate(query.planDate)) form.planDate = query.planDate
+  returnUrl.value = query.from === 'demand-pool' ? '/pages/demand-pool/index' : '/pages/task/list'
+  if (!id.value && query.source === 'calendar' && parseDate(query.planDate)) form.planDate = query.planDate
   uni.setNavigationBarTitle({ title: id.value ? '编辑任务' : '新建任务' }); load()
 })
 onBackPress(() => {
@@ -68,7 +69,7 @@ async function load() {
   } catch (cause) { loadError.value = cause.message }
   finally { loading.value = false }
 }
-function back() { leaving = true; uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/task/list' }) }) }
+function back() { leaving = true; uni.navigateBack({ fail: () => uni.navigateTo({ url: returnUrl.value }) }) }
 async function requestBack() {
   if (saving.value || confirmingBack) return
   confirmingBack = true

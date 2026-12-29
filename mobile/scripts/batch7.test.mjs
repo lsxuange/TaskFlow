@@ -26,7 +26,7 @@ test('user list and platform statistics use separate APIs and routes',async()=>{
   const s=await script('../pages/admin/statistics.vue',overrides);await s.hooks.show();assert.equal(lists,1);assert.equal(stats,1)
   await s.hooks.show();assert.equal(stats,2)
   const pages=JSON.parse(await readFile(new URL('../pages.json',import.meta.url),'utf8')).pages
-  assert.equal(pages.length,14)
+  assert.equal(pages.length,15)
   for(const path of ['pages/admin/users','pages/admin/statistics']) assert.equal(pages.find(p=>p.path===path).style.enablePullDownRefresh,true)
 })
 test('both pages stop before data requests when role guard denies and allow retry on guard failure',async()=>{

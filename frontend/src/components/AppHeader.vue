@@ -41,6 +41,7 @@ const notifications = '/pages/notification/list'
 const items = [
   { label: '工作台', path: home },
   { label: '任务', path: '/pages/task/list' },
+  { label: '需求池', path: '/pages/demand-pool/index' },
   { label: '日程', path: '/pages/schedule/index' },
   { label: '复盘', path: '/pages/review/list' },
   { label: '统计', path: '/pages/statistics/index' }

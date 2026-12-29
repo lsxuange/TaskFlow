@@ -7,6 +7,7 @@
         <view class="greeting"><text>{{ greeting }}，</text><text class="name">{{ nickname }}</text></view>
         <view class="quick-actions">
           <MagneticButton @click="createTask"><uni-icons type="plusempty" color="currentColor" size="17" />新建任务</MagneticButton>
+          <TfAction class="tf-link" @click="openPool">需求池 <uni-icons type="right" color="currentColor" size="14" /></TfAction>
           <TfAction class="tf-link" @click="openStatistics">数据统计 <uni-icons type="right" color="currentColor" size="14" /></TfAction>
         </view>
       </view>
@@ -125,6 +126,7 @@ function openReview() {
 }
 function goTasks() { uni.switchTab({ url: '/pages/task/list' }) }
 function openTask(id) { uni.navigateTo({ url: `/pages/task/detail?id=${id}` }) }
+function openPool() { uni.navigateTo({ url: '/pages/demand-pool/index' }) }
 function openStatistics() { uni.navigateTo({ url: '/pages/statistics/index' }) }
 function openNotifications() { uni.navigateTo({ url: '/pages/notification/list' }) }
 function openNotice(item) { uni.navigateTo({ url: `/pages/notification/list?notificationId=${item.id}` }) }

@@ -13,6 +13,7 @@ const routes = [
   { path: login, component: () => import('../pages/login/index.vue'), meta: { title: '登录' } },
   { path: home, component: () => import('../pages/workbench/index.vue'), meta: { title: '工作台', tab: 'workbench' } },
   { path: '/pages/task/list', component: () => import('../pages/task/list.vue'), meta: { title: '任务', tab: 'task' } },
+  { path: '/pages/demand-pool/index', component: () => import('../pages/demand-pool/index.vue'), meta: { title: '需求池' } },
   { path: '/pages/task/detail', component: () => import('../pages/task/detail.vue'), meta: { title: '任务详情' } },
   { path: '/pages/task/edit', component: () => import('../pages/task/edit.vue'), meta: { title: '编辑任务' } },
   { path: '/pages/schedule/index', component: () => import('../pages/schedule/index.vue'), meta: { title: '日程', tab: 'schedule' } },

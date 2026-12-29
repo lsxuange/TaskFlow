@@ -11,6 +11,8 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
@@ -38,15 +40,33 @@ public class TaskStore {
     }
 
     public List<TaskVO> list(String where, List<Object> args, int limit, long offset) {
+        return list(where, args, limit, offset, ORDER_TASK);
+    }
+
+    public List<TaskVO> list(String where, List<Object> args, int limit, long offset, String order) {
         var parameters = new java.util.ArrayList<>(args);
         parameters.add(limit);
         parameters.add(offset);
-        return jdbc.query(SELECT_TASK + where + ORDER_TASK + " LIMIT ? OFFSET ?",
+        return jdbc.query(SELECT_TASK + where + order + " LIMIT ? OFFSET ?",
                 TaskStore::task, parameters.toArray());
     }
 
     public long count(String where, List<Object> args) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM task t " + where, Long.class, args.toArray());
+    }
+
+    public Map<String, Long> countBy(String where, List<Object> args, String column) {
+        String safeColumn = switch (column) {
+            case "status", "priority" -> column;
+            default -> throw new IllegalArgumentException("unsupported aggregate column");
+        };
+        return jdbc.query("SELECT t." + safeColumn + " value, COUNT(*) total FROM task t " + where
+                        + " GROUP BY t." + safeColumn,
+                rs -> {
+                    Map<String, Long> result = new LinkedHashMap<>();
+                    while (rs.next()) result.put(rs.getString("value"), rs.getLong("total"));
+                    return result;
+                }, args.toArray());
     }
 
     public List<TaskVO> day(long userId, LocalDate date) {
