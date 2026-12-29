@@ -29,6 +29,19 @@ public class DashboardService {
         var review=new LinkedHashMap<String,Object>();
         review.put("exists",!reviews.isEmpty());review.put("reviewId",reviews.isEmpty()?null:reviews.get(0).id());review.put("summary",reviews.isEmpty()?null:reviews.get(0).summary());
         result.put("todayReview",review);result.put("unreadNotificationCount",notifications.unread(user));result.put("latestNotifications",notifications.latest(user));
+        String poolWhere = "WHERE t.user_id=? AND t.status<>'DONE' AND t.plan_date IS NULL";
+        result.put("poolTotal", count("SELECT COUNT(*) FROM task t " + poolWhere, user));
+        result.put("poolUrgentCount", count("SELECT COUNT(*) FROM task t " + poolWhere + " AND t.priority='URGENT'", user));
+        result.put("poolHighCount", count("SELECT COUNT(*) FROM task t " + poolWhere + " AND t.priority='HIGH'", user));
+        result.put("poolTasks", jdbc.query(TaskStore.SELECT_TASK + poolWhere + " ORDER BY t.create_time DESC,t.id DESC LIMIT 3", TaskStore::task, user));
+        var progress = new ArrayList<Map<String,Object>>();
+        for (int i = 6; i >= 0; i--) {
+            LocalDate day = today.minusDays(i);
+            progress.add(Map.of("period", day.toString(), "completedCount",
+                    count("SELECT COUNT(*) FROM task WHERE user_id=? AND complete_time>=? AND complete_time<?",
+                            user, day.atStartOfDay(), day.plusDays(1).atStartOfDay())));
+        }
+        result.put("weekProgress", progress);
         return result;
     }
     private long count(String sql,Object... args) { return jdbc.queryForObject(sql,Long.class,args); }
