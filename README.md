@@ -32,7 +32,10 @@ TaskFlow/
 ├─ frontend/                  # 独立 Vue 3 PC Web 前端
 ├─ mobile/                    # Uniapp 移动端（H5 / App）
 ├─ sql/                       # 建表脚本与演示数据
-└─ docs/                      # 需求、设计、接口与验收文档
+├─ deploy/                    # 交付部署配置与脚本
+├─ scripts/                   # 源码交付脚本
+├─ docs/                      # 需求、设计、接口与验收文档
+└─ .screenshots/              # 联调截图
 ```
 
 ## 本地启动
